@@ -42,42 +42,45 @@
 ## 1. System Overview
 
 ```
-┌────────────────────────────────────────────────────────────────┐
-│                         Host Machine                           │
-│                                                                │
-│   ┌──────────────────────────────────────────────────────┐    │
-│   │              Spring Boot Application                  │    │
-│   │                                                      │    │
-│   │  @Scheduled (every 5s)                               │    │
-│   │     └─ MDC.put("correlationId", UUID)                │    │
-│   │     └─ log.info/warn/debug + StructuredArguments     │    │
-│   │                    │                                  │    │
-│   │  ┌─────────────────▼──────────────────────────────┐  │    │
-│   │  │ Logback                                         │  │    │
-│   │  │  ├─ ConsoleAppender  (PatternLayoutEncoder)     │  │    │
-│   │  │  └─ RollingFileAppender                        │  │    │
-│   │  │      └─ LoggingEventCompositeJsonEncoder        │  │    │
-│   │  └───────────────────────────┬────────────────────┘  │    │
-│   └───────────────────────────── │ ──────────────────────┘    │
-│                                  │ writes one JSON object/line │
-│                         ./logs/app.log.json                    │
-│                         (bind-mounted Docker volume)           │
-│                                  │                             │
-│   ┌──────────────────────────────▼──────────────────────┐    │
-│   │               Splunk Enterprise 10.x (Docker)        │    │
-│   │                                                      │    │
-│   │  inputs.conf                                         │    │
-│   │  [monitor:///var/log/springapp]                      │    │
-│   │    sourcetype = _json                                │    │
-│   │         │                                            │    │
-│   │         ▼                                            │    │
-│   │  Pipeline: Input → Parsing → Indexing → Storage     │    │
-│   │         │                                            │    │
-│   │  Indexes: main (events searchable by SPL)            │    │
-│   │         │                                            │    │
-│   │  SplunkWeb  http://localhost:8000                    │    │
-│   └──────────────────────────────────────────────────────┘    │
-└────────────────────────────────────────────────────────────────┘
++---------------------------------------------------------------------+
+|                             Host Machine                            |
+|                                                                     |
+|  +---------------------------------------------------------------+  |
+|  |                     Spring Boot Application                   |  |
+|  |                                                               |  |
+|  |  @Scheduled (every 5s)                                        |  |
+|  |    └─ MDC.put("correlationId", UUID)                          |  |
+|  |        └─ log.info/warn/debug + StructuredArguments           |  |
+|  |                                                               |  |
+|  |  +---------------------------------------------------------+  |  |
+|  |  |                         Logback                         |  |  |
+|  |  |                                                         |  |  |
+|  |  |  ├─ ConsoleAppender (PatternLayoutEncoder)              |  |  |
+|  |  |  └─ RollingFileAppender                                 |  |  |
+|  |  |         └─ LoggingEventCompositeJsonEncoder             |  |  |
+|  |  +---------------------------------------------------------+  |  |
+|  |                                                               |  |
+|  |            writes one JSON object per line                    |  |
+|  |                            │                                  |  |
+|  |                            ▼                                  |  |
+|  |                   ./logs/app.log.json                         |  |
+|  |                 (bind-mounted Docker volume)                  |  |
+|  +----------------------------│----------------------------------+  |
+|                              ▼                                      |
+|  +---------------------------------------------------------------+  |
+|  |               Splunk Enterprise 10.x (Docker)                 |  |
+|  |                                                               |  |
+|  |  inputs.conf                                                  |  |
+|  |    [monitor:///var/log/springapp]                             |  |
+|  |    sourcetype = _json                                         |  |
+|  |                                                               |  |
+|  |  Pipeline: Input → Parsing → Indexing → Storage               |  |
+|  |                                                               |  |
+|  |  Indexes: main (events searchable by SPL)                     |  |
+|  |                                                               |  |
+|  |  SplunkWeb: http://localhost:8000                             |  |
+|  +---------------------------------------------------------------+  |
++---------------------------------------------------------------------+
 ```
 
 **Key principle:** the only integration point between the app and Splunk is the filesystem. No HEC endpoint, no Splunk
@@ -229,18 +232,23 @@ Every line in `app.log.json` looks like:
 A single Splunk Enterprise node (as used here) combines four logical roles:
 
 ```
-┌─────────────────────────────────────────────────────┐
-│               Splunk Enterprise (single node)        │
-│                                                     │
-│  ┌──────────┐  ┌────────────┐  ┌────────────────┐  │
-│  │  Forwarder│  │   Indexer  │  │  Search Head   │  │
-│  │  (inputs) │→ │ (pipeline) │→ │  (SPL engine)  │  │
-│  └──────────┘  └────────────┘  └────────────────┘  │
-│                      │                              │
-│               /opt/splunk/var/                      │
-│               └── lib/splunk/defaultdb/db/…         │
-│                   (TSIDX + rawdata buckets)         │
-└─────────────────────────────────────────────────────┘
++-----------------------------------------------------------+
+|               Splunk Enterprise (single node)             |
+|                                                           |
+| +-------------+     +-------------+     +-------------+   |
+| |  Forwarder  |     |   Indexer   |     | Search Head |   |
+| |  (inputs)   |     |  (pipeline) |     | (SPL engine)|   |
+| +-------------+     +-------------+     +-------------+   |
+|        |                  |                  |            |
+|        +------------------+------------------+            |
+|                           |                               |
+|                           V                               |
+|                                                           |
+|                 /opt/splunk/var/                          |
+|           lib/splunk/defaultdb/db/...                     |
+|           (TSIDX + rawdata buckets)                       |
+|                                                           |
++-----------------------------------------------------------+
 ```
 
 - **Forwarder role** (here: built-in `monitor://` input): watches files and forwards raw lines into the indexing
