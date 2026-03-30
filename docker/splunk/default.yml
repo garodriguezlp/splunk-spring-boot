@@ -1,0 +1,21 @@
+---
+# Splunk provisioning configuration for docker-splunk (Ansible-based)
+# This file is bind-mounted to /tmp/defaults/default.yml inside the container.
+# At startup, the entrypoint merges it with built-in defaults and generates
+# /opt/splunk/etc/system/local/inputs.conf automatically.
+#
+# References:
+#   https://splunk.github.io/docker-splunk/ADVANCED.html#default-yml
+#   https://docs.splunk.com/Documentation/Splunk/latest/Admin/Inputsconf
+
+splunk:
+  conf:
+    - key: inputs
+      value:
+        directory: /opt/splunk/etc/system/local
+        content:
+          monitor:///var/log/springapp:
+            index: main
+            sourcetype: _json
+            recursive: true
+            followTail: "0"

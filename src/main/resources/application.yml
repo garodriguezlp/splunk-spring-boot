@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: splunk-spring-boot
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+# Logback config
+logging:
+  config: classpath:logback-spring.xml
+
+# JSON log file path (shared with Splunk via bind mount ./logs)
+app:
+  logging:
+    file-path: logs/app.log.json
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include:
+          - health
+          - info
+          - metrics
