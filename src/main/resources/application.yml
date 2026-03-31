@@ -13,7 +13,8 @@ logging:
 # JSON log file path (shared with Splunk via bind mount ./logs)
 app:
   logging:
-    file-path: logs/app.log.json
+    # file-path: logs/app.log.json
+    file-path: logs/app.log.prefixed
 
 # Actuator
 management:

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
-    <springProperty scope="context" name="logFilePath" source="app.logging.file-path" defaultValue="logs/app.log.json"/>
+    <springProperty scope="context" name="logFilePath" source="app.logging.file-path" defaultValue="logs/app.log.prefixed"/>
 
     <!-- ═══════════ CONSOLE appender (same JSON format as file) ═══════════ -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
@@ -39,12 +39,12 @@
         </encoder>
     </appender>
 
-    <!-- ═══════════ JSON FILE appender (Splunk ingestion) ═══════════ -->
+    <!--
+    ═══════════ ORIGINAL JSON FILE appender (temporarily disabled) ═══════════
     <appender name="FILE_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${logFilePath}</file>
 
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <!-- daily rollover; keep 7 days -->
             <fileNamePattern>${logFilePath}.%d{yyyy-MM-dd}</fileNamePattern>
             <maxHistory>7</maxHistory>
             <cleanHistoryOnStart>true</cleanHistoryOnStart>
@@ -83,13 +83,30 @@
             </providers>
         </encoder>
     </appender>
+    -->
+
+    <!-- ═══════════ EDUCATIONAL prefixed + JSON file appender ═══════════ -->
+    <appender name="FILE_PCF_PREFIXED" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${logFilePath}</file>
+
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${logFilePath}.%d{yyyy-MM-dd}</fileNamePattern>
+            <maxHistory>7</maxHistory>
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>OUT instance_index=0 source_type=APP {"@timestamp":"%date{yyyy-MM-dd'T'HH:mm:ss.SSSXXX,UTC}","level":"%level","logger":"%logger{36}","thread":"%thread","message":"%replace(%replace(%msg){'"','\\"'}){'\\n',' '}","correlationId":"%X{correlationId}","taskName":"%X{taskName}"}%n</pattern>
+        </encoder>
+    </appender>
 
     <!-- Root logger: INFO to both appenders; DEBUG for our own packages -->
     <logger name="dev.garodriguezlp" level="DEBUG"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>
-        <appender-ref ref="FILE_JSON"/>
+        <!-- <appender-ref ref="FILE_JSON"/> -->
+        <appender-ref ref="FILE_PCF_PREFIXED"/>
     </root>
 
 </configuration>
