@@ -42,18 +42,13 @@ splunk:
             TRUNCATE: "0"
             NO_BINARY_CHECK: "true"
             CHARSET: UTF-8
-            # Keep only the JSON object by removing everything before the
-            # first opening brace on each event.
-            SEDCMD-strip_prefix_before_json: 's/^[^{]*(\{)/\1/'
-            INDEXED_EXTRACTIONS: json
-            KV_MODE: none
-            TRANSFORMS-drop_non_json: drop_non_json_events
+            # Strip everything before the first '{' so _raw becomes pure JSON.
+            # SEDCMD runs at index time after line-breaking, so it safely rewrites _raw.
+            # IMPORTANT: Do NOT use INDEXED_EXTRACTIONS=json here — that activates
+            # JsonLineBreaker which tries to parse the raw stream as JSON *before*
+            # SEDCMD runs, causing "Unexpected character 'O'" errors on the prefix.
+            # Instead, use KV_MODE=json for search-time JSON field extraction.
+            SEDCMD-strip_prefix_before_json: 's/^[^{]*//'
+            KV_MODE: json
 
-    - key: transforms
-      value:
-        directory: /opt/splunk/etc/system/local
-        content:
-          drop_non_json_events:
-            REGEX: '^[^{]'
-            DEST_KEY: queue
-            FORMAT: nullQueue
+

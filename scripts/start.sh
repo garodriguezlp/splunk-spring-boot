@@ -44,10 +44,10 @@ for i in $(seq 1 $RETRIES); do
 done
 
 echo ""
-echo "==> Starting Spring Boot application (logs → ./logs/app.log.json)..."
+echo "==> Starting Spring Boot application (logs → ./logs/app.log.prefixed)..."
 echo "    Press Ctrl-C to stop the app. Splunk container keeps running."
 echo ""
 echo "    SplunkWeb:  http://localhost:8000  (admin / changeme123)"
-echo "    Search:     index=main sourcetype=_json | head 20"
+echo "    Search:     index=main sourcetype=pcf_prefixed_json | head 20"
 echo ""
 java -jar target/splunk-spring-boot-0.0.1-SNAPSHOT.jar
